@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Love Heart</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #050508;
+      font-family: monospace;
+      color: #fff;
+      position: relative;
+    }
+
+    /* Floating background hearts layer */
+    #heartsBg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .heart {
+      position: fixed;
+      bottom: -40px;
+      opacity: 0;
+      user-select: none;
+      animation: floatUp linear infinite;
+    }
+
+    @keyframes floatUp {
+      0% {
+        transform: translateY(0) translateX(0) rotate(0deg) scale(0.85);
+        opacity: 0;
+      }
+      12% {
+        opacity: 0.55;
+      }
+      50% {
+        transform: translateY(-55vh) translateX(18px) rotate(12deg) scale(1);
+        opacity: 0.5;
+      }
+      88% {
+        opacity: 0.35;
+      }
+      100% {
+        transform: translateY(-115vh) translateX(-16px) rotate(-10deg) scale(0.95);
+        opacity: 0;
+      }
+    }
+
+    canvas {
+      position: relative;
+      z-index: 1;
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: transparent;
+    }
+
+    .controls {
+      position: fixed;
+      bottom: 22px;
+      left: 0;
+      width: 100%;
+      z-index: 2;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      padding: 0 16px;
+    }
+
+    .btn,
+    .btn-link {
+      border: none;
+      border-radius: 999px;
+      padding: 11px 22px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: bold;
+      text-decoration: none;
+      cursor: pointer;
+      color: #fff;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn:hover,
+    .btn-link:hover {
+      transform: translateY(-2px);
+      opacity: 0.95;
+    }
+
+    .replay-btn {
+      background: #ff4d8d;
+      box-shadow: 0 8px 18px rgba(255, 77, 141, 0.35);
+    }
+
+    .back-btn {
+      background: rgba(59, 66, 107, 0.9);
+    }
+
+    .home-btn {
+      background: rgba(34, 39, 68, 0.9);
+      border: 1px solid #444d7d;
+    }
+  </style>
+</head>
+<body>
+  <div id="heartsBg"></div>
+  <canvas id="heartCanvas"></canvas>
+
+  <nav class="controls" aria-label="Page navigation">
+    <a href="loves-me-daisy.html" class="btn-link back-btn">← Daisy</a>
+    <button type="button" class="btn replay-btn" id="replayBtn">Replay</button>
+    <a href="index.html" class="btn-link home-btn">Home</a>
+  </nav>
+
+  <script>
+    // Generate floating background hearts
+    const heartsBg = document.getElementById('heartsBg');
+    const heartIcons = ['💖', '💗', '💓', '💕', '🌸', '💜','🐷'];
+    for (let i = 0; i < 18; i++) {
+      const heart = document.createElement('div');
+      heart.className = 'heart';
+      heart.textContent = heartIcons[i % heartIcons.length];
+      heart.style.left = Math.random() * 100 + 'vw';
+      heart.style.animationDuration = (6 + Math.random() * 6) + 's';
+      heart.style.animationDelay = (Math.random() * 5) + 's';
+      heart.style.fontSize = (16 + Math.random() * 18) + 'px';
+      heartsBg.appendChild(heart);
+    }
+
+    const PHRASES = [
+      "Mahal na mahal kita my baby", 
+      "Я тебя люблю",
+      "Seni seviyorum",
+      "Te amo",
+      "Je t'aime",
+      "Ich liebe dich",
+      "Ti amo",
+      "Eu te amo",
+      "I love you",
+      "사랑해",
+      "愛している",
+      "मैं तुमसे प्यार करता हूँ",
+      "Aku cinta kamu",
+      "Ik hou van jou",
+      "Jag älskar dig",
+      "Kocham cię",
+      "Σ' αγαπώ",
+      "Anh yêu em"
+    ];
+
+    const COLORS = [
+      "#ff3355",
+      "#ff4d6d",
+      "#ff667d",
+      "#ff758f",
+      "#e63946",
+      "#ff5c8a"
+    ];
+
+    const canvas = document.getElementById("heartCanvas");
+    const ctx = canvas.getContext("2d");
+    const replayBtn = document.getElementById("replayBtn");
+
+    let viewW = window.innerWidth;
+    let viewH = window.innerHeight;
+    let items = [];
+    let currentIndex = 0;
+    let lastStepTime = 0;
+    const STEP_INTERVAL_MS = 24;
+
+    function createRng(seed) {
+      let s = seed % 2147483647;
+      if (s <= 0) s += 2147483646;
+      return () => {
+        s = (s * 16807) % 2147483647;
+        return (s - 1) / 2147483646;
+      };
+    }
+
+    function heartPoint(a, scaleX, scaleY, offsetY) {
+      const x = 16 * Math.pow(Math.sin(a), 3);
+      const y =
+        13 * Math.cos(a) -
+        5 * Math.cos(2 * a) -
+        2 * Math.cos(3 * a) -
+        Math.cos(4 * a);
+
+      return {
+        x: viewW / 2 + x * scaleX,
+        y: viewH / 2 - (y * scaleY + offsetY)
+      };
+    }
+
+    function buildHeartItems() {
+      const rng = createRng(11);
+      const generated = [];
+      const minDim = Math.min(viewW, viewH);
+      const baseScale = minDim / 38;
+      const offsetY = minDim * 0.03;
+      const totalSteps = 380;
+
+      for (let i = 0; i < totalSteps; i++) {
+        const a = (2 * Math.PI * i) / totalSteps;
+
+        const layerRoll = rng();
+        let scaleFactor = 1.0;
+        if (layerRoll < 0.25) {
+          scaleFactor = 0.55 + rng() * 0.25;
+        } else if (layerRoll < 0.55) {
+          scaleFactor = 0.8 + rng() * 0.16;
+        } else {
+          scaleFactor = 0.96 + rng() * 0.06;
+        }
+
+        const pt = heartPoint(
+          a,
+          baseScale * scaleFactor,
+          baseScale * scaleFactor,
+          offsetY
+        );
+        const fontSize = [13, 15, 18, 21, 24][Math.floor(rng() * 5)];
+        const phrase = PHRASES[Math.floor(rng() * PHRASES.length)];
+        const color = COLORS[Math.floor(rng() * COLORS.length)];
+
+        ctx.font = `bold ${fontSize}px Arial, sans-serif`;
+        const textWidth = ctx.measureText(phrase).width;
+        const textHeight = fontSize;
+
+        const overlaps = generated.some((existing) => {
+          const dx = Math.abs(existing.x - pt.x);
+          const dy = Math.abs(existing.y - pt.y);
+          return (
+            dx < (existing.width + textWidth) * 0.44 &&
+            dy < (existing.height + textHeight) * 0.62
+          );
+        });
+
+        if (!overlaps) {
+          generated.push({
+            x: pt.x,
+            y: pt.y,
+            width: textWidth,
+            height: textHeight,
+            fontSize,
+            phrase,
+            color
+          });
+        }
+      }
+
+      return generated;
+    }
+
+    function resizeCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      viewW = window.innerWidth;
+      viewH = window.innerHeight;
+      canvas.width = Math.round(viewW * dpr);
+      canvas.height = Math.round(viewH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      ctx.clearRect(0, 0, viewW, viewH);
+      items = buildHeartItems();
+      currentIndex = 0;
+      lastStepTime = 0;
+    }
+
+    function resetHeart() {
+      ctx.clearRect(0, 0, viewW, viewH);
+      items = buildHeartItems();
+      currentIndex = 0;
+      lastStepTime = 0;
+    }
+
+    function animate(timestamp) {
+      if (!lastStepTime) lastStepTime = timestamp;
+
+      if (currentIndex < items.length && timestamp - lastStepTime >= STEP_INTERVAL_MS) {
+        const item = items[currentIndex];
+        ctx.font = `bold ${item.fontSize}px Arial, sans-serif`;
+        ctx.fillStyle = item.color;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(item.phrase, item.x, item.y);
+
+        currentIndex++;
+        lastStepTime = timestamp;
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    window.addEventListener("resize", resizeCanvas);
+    replayBtn.addEventListener("click", resetHeart);
+
+    resizeCanvas();
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>

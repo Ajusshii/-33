@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>For You</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #000;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      font-family: 'Comic Sans MS', 'Chalkboard SE', cursive;
+    }
+
+    /* Floating background hearts layer */
+    #heartsBg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .heart {
+      position: fixed;
+      bottom: -40px;
+      opacity: 0;
+      user-select: none;
+      animation: floatUp linear infinite;
+    }
+
+    @keyframes floatUp {
+      0% {
+        transform: translateY(0) translateX(0) rotate(0deg) scale(0.85);
+        opacity: 0;
+      }
+      12% {
+        opacity: 0.55;
+      }
+      50% {
+        transform: translateY(-55vh) translateX(18px) rotate(12deg) scale(1);
+        opacity: 0.5;
+      }
+      88% {
+        opacity: 0.35;
+      }
+      100% {
+        transform: translateY(-115vh) translateX(-16px) rotate(-10deg) scale(0.95);
+        opacity: 0;
+      }
+    }
+
+    canvas {
+      position: relative;
+      z-index: 1;
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    .caption {
+      position: fixed;
+      top: 24px;
+      width: 100%;
+      z-index: 2;
+      text-align: center;
+      color: rgba(255, 235, 240, 0.92);
+      font-size: 1.5rem;
+      pointer-events: none;
+      text-shadow: 0 2px 12px #ff698773;
+    }
+
+    .btn-group {
+      position: fixed;
+      bottom: 20px;
+      left: 0;
+      width: 100%;
+      z-index: 2;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 14px;
+      padding: 0 16px;
+      flex-wrap: wrap;
+    }
+
+    .replay-btn {
+      display: inline-block;
+      padding: 12px 24px;
+      color: #fff;
+      background: #ff4d8d;
+      border: none;
+      border-radius: 999px;
+      font-family: inherit;
+      font-weight: bold;
+      font-size: 0.95rem;
+      cursor: pointer;
+      box-shadow: 0 0 18px rgba(255, 77, 141, 0.55);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .replay-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 24px rgba(255, 77, 141, 0.8);
+    }
+
+    .btn-link {
+      display: inline-block;
+      padding: 12px 24px;
+      color: white;
+      text-decoration: none;
+      font-weight: bold;
+      border-radius: 999px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-link:hover {
+      transform: translateY(-2px);
+    }
+
+    .back-btn {
+      background-color: #3b426b;
+    }
+
+    .next-btn {
+      background: linear-gradient(135deg, #ff4d79, #ff1e56);
+      box-shadow: 0 8px 18px rgba(255, 30, 86, 0.3);
+    }
+  </style>
+</head>
+<body>
+  <div id="heartsBg"></div>
+  <div class="caption">Happy Anniversary Baby Sugarplum Hummy Lovey Honey Humpkin</div>
+  <canvas id="canvas"></canvas>
+
+  <div class="btn-group">
+    <a href="index.html" class="btn-link back-btn">← Back</a>
+    <button class="replay-btn" id="replayBtn">Hala Anggaling ULITTT</button>
+    <a href="loves-me-daisy.html" class="btn-link next-btn">Pindot Petals ha →</a>
+  </div>
+
+  <script>
+    // Generate floating background hearts
+    const heartsBg = document.getElementById('heartsBg');
+    const heartIcons = ['💖', '💗', '💓', '💕', '🌸', '❤', '🧡', '💛', '💚', '💙', '💜', '🤍', '🩵', '🐷'];
+    for (let i = 0; i < 18; i++) {
+      const heart = document.createElement('div');
+      heart.className = 'heart';
+      heart.textContent = heartIcons[i % heartIcons.length];
+      heart.style.left = Math.random() * 100 + 'vw';
+      heart.style.animationDuration = (6 + Math.random() * 6) + 's';
+      heart.style.animationDelay = (Math.random() * 5) + 's';
+      heart.style.fontSize = (16 + Math.random() * 18) + 'px';
+      heartsBg.appendChild(heart);
+    }
+
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const replayBtn = document.getElementById('replayBtn');
+
+    function resize() {
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0;
+        a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function cubic(p0, p1, p2, p3, t) {
+      const u = 1 - t;
+      const tt = t * t;
+      const uu = u * u;
+      const uuu = uu * u;
+      const ttt = tt * t;
+      return {
+        x: uuu * p0.x + 3 * uu * t * p1.x + 3 * u * tt * p2.x + ttt * p3.x,
+        y: uuu * p0.y + 3 * uu * t * p1.y + 3 * u * tt * p2.y + ttt * p3.y,
+      };
+    }
+
+    function easeInOutCubic(t) {
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
+    function easeOutBack(t) {
+      const c1 = 1.70158;
+      const c3 = c1 + 1;
+      return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+    }
+
+    function clamp(v, min, max) {
+      return Math.max(min, Math.min(max, v));
+    }
+
+    const rng = mulberry32(42);
+    const stars = Array.from({ length: 240 }, () => ({
+      x: rng(),
+      y: rng(),
+      r: rng() * 1.1 + 0.4,
+      a: rng() * 0.45 + 0.1,
+    }));
+
+    const greens = ['#2D6A4F', '#40916C', '#52B788', '#74C69D'];
+    const base = { x: 0.0, y: 0.78 };
+    const specs = [
+      { top: { x: 0.02, y: -0.48 }, c1: { x: -0.08, y: 0.25 }, c2: { x: 0.08, y: -0.15 }, start: 0.04, end: 0.85, primary: '#D62839', secondary: '#FF8FA3', center: '#FFC857', scale: 1.05, tilt: 0.0 },
+      { top: { x: -0.34, y: -0.22 }, c1: { x: -0.14, y: 0.35 }, c2: { x: -0.32, y: 0.05 }, start: 0.08, end: 0.90, primary: '#F4ACB7', secondary: '#FFF0F3', center: '#E07A5F', scale: 0.95, tilt: -0.35 },
+      { top: { x: 0.36, y: -0.24 }, c1: { x: 0.14, y: 0.35 }, c2: { x: 0.34, y: 0.05 }, start: 0.10, end: 0.92, primary: '#E56B6F', secondary: '#FFD6E0', center: '#F4A261', scale: 0.95, tilt: 0.35 },
+      { top: { x: -0.22, y: 0.06 }, c1: { x: -0.08, y: 0.45 }, c2: { x: -0.20, y: 0.24 }, start: 0.14, end: 0.96, primary: '#FFE5D9', secondary: '#FFB703', center: '#FB8500', scale: 0.88, tilt: -0.22 },
+      { top: { x: 0.24, y: 0.08 }, c1: { x: 0.10, y: 0.45 }, c2: { x: 0.22, y: 0.25 }, start: 0.16, end: 0.98, primary: '#C1121F', secondary: '#FF758F', center: '#FFD166', scale: 0.88, tilt: 0.22 },
+      { top: { x: -0.18, y: -0.54 }, c1: { x: -0.06, y: 0.25 }, c2: { x: -0.16, y: -0.20 }, start: 0.12, end: 0.95, primary: '#FF8FAB', secondary: '#FFE5EC', center: '#FFC857', scale: 0.72, tilt: -0.45 },
+      { top: { x: 0.20, y: -0.52 }, c1: { x: 0.08, y: 0.25 }, c2: { x: 0.18, y: -0.18 }, start: 0.15, end: 1.00, primary: '#E63946', secondary: '#FFB3C1', center: '#FFB703', scale: 0.72, tilt: 0.45 },
+    ];
+
+    const stems = specs.map((s) => {
+      const stemPoints = Array.from({ length: 420 }, () => ({
+        t: rng(),
+        jx: (rng() - 0.5) * 0.018,
+        jy: (rng() - 0.5) * 0.012,
+        color: greens[Math.floor(rng() * greens.length)],
+      }));
+
+      const leafPoints = Array.from({ length: 650 }, () => {
+        const t = 0.22 + rng() * 0.52;
+        const side = rng() < 0.5 ? 1 : -1;
+        const along = rng();
+        const widthProfile = Math.sin(along * Math.PI);
+        const spread = (rng() - 0.5) * 0.045 * widthProfile;
+        const reach = along * 0.16;
+        return {
+          t,
+          jx: side * reach + (rng() - 0.5) * 0.01,
+          jy: -reach * 0.35 + spread,
+          color: greens[Math.floor(rng() * greens.length)],
+        };
+      });
+
+      const petalPoints = Array.from({ length: 1400 }, (_, i) => {
+        const petalIndex = i % 6;
+        const angle = s.tilt + (petalIndex * Math.PI) / 3 - Math.PI / 2;
+        const u = Math.pow(rng(), 0.75);
+        const envelope = Math.sin(Math.pow(u, 0.7) * Math.PI);
+        const v = (rng() * 2 - 1) * envelope;
+        const layer = rng();
+        let color = s.primary;
+        if (u < 0.22) color = s.center;
+        else if (Math.abs(v) < 0.25 && rng() < 0.45) color = s.secondary;
+        return { angle, u, v, layer, color };
+      });
+
+      return { ...s, p0: base, stemPoints, leafPoints, petalPoints };
+    });
+
+    const durationMs = 5000;
+    let startTime = performance.now();
+
+    function restart() {
+      startTime = performance.now();
+    }
+    canvas.addEventListener('click', restart);
+    replayBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      restart();
+    });
+
+    function toScreen(norm, w, h) {
+      const minDim = Math.min(w, h);
+      return {
+        x: w / 2 + norm.x * minDim * 0.55,
+        y: h / 2 + norm.y * minDim * 0.55,
+      };
+    }
+
+    function frame(now) {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const minDim = Math.min(w, h);
+      const rawP = clamp((now - startTime) / durationMs, 0, 1);
+      const progress = easeInOutCubic(rawP);
+
+      // Clear canvas transparently so #heartsBg shows through behind the bouquet
+      ctx.clearRect(0, 0, w, h);
+
+      for (const st of stars) {
+        ctx.globalAlpha = st.a;
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(st.x * w, st.y * h, st.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      for (const stem of stems) {
+        const localP = clamp((progress - stem.start) / (stem.end - stem.start), 0, 1);
+        if (localP <= 0) continue;
+
+        const growP = clamp(localP / 0.6, 0, 1);
+        const bloomP = clamp((localP - 0.35) / 0.65, 0, 1);
+
+        for (const pt of stem.stemPoints) {
+          if (pt.t > growP) continue;
+          const pos = cubic(stem.p0, stem.c1, stem.c2, stem.top, pt.t);
+          const scr = toScreen({ x: pos.x + pt.jx, y: pos.y + pt.jy }, w, h);
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(scr.x, scr.y, 1.4 * stem.scale, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        for (const lf of stem.leafPoints) {
+          if (lf.t > growP) continue;
+          const pos = cubic(stem.p0, stem.c1, stem.c2, stem.top, lf.t);
+          const scr = toScreen({ x: pos.x + lf.jx, y: pos.y + lf.jy }, w, h);
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = lf.color;
+          ctx.beginPath();
+          ctx.arc(scr.x, scr.y, 1.35 * stem.scale, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        if (bloomP > 0) {
+          const tipNorm = cubic(stem.p0, stem.c1, stem.c2, stem.top, growP);
+          const tipScr = toScreen(tipNorm, w, h);
+          const openFactor = easeOutBack(bloomP);
+          const petalLength = minDim * 0.145 * stem.scale * (0.35 + 0.65 * openFactor);
+          const petalMaxWidth = minDim * 0.052 * stem.scale * (0.25 + 0.75 * openFactor);
+
+          for (const p of stem.petalPoints) {
+            if (p.layer > bloomP * 1.15) continue;
+            const theta = p.angle + p.v * (0.18 + 0.32 * openFactor);
+            const r = p.u * petalLength;
+            const lateral = p.v * petalMaxWidth;
+            const dx = Math.cos(theta) * r - Math.sin(theta) * lateral;
+            const dy = Math.sin(theta) * r + Math.cos(theta) * lateral;
+
+            ctx.globalAlpha = clamp(0.55 + 0.45 * bloomP, 0, 1);
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(tipScr.x + dx, tipScr.y + dy, 1.45 * stem.scale, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      ctx.globalAlpha = 1;
+      requestAnimationFrame(frame);
+    }
+
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
+```[cite: 8, 9]
